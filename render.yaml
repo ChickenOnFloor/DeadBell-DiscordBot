@@ -1,0 +1,12 @@
+# Render blueprint. Render's free tier has no background worker, so this runs as a free
+# web service (it sleeps when idle; keep it awake with an uptime pinger — see DEPLOY.md).
+services:
+  - type: web
+    name: night-manager
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node bot.mjs deadbell
+    envVars:
+      - key: DISCORD_BOT_TOKEN
+        sync: false   # you paste this in the Render dashboard; it is never stored in the repo
