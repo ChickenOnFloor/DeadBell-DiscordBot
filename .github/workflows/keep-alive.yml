@@ -1,0 +1,18 @@
+# Pings the Render service so its free instance doesn't sleep.
+# GitHub may delay scheduled runs, so if the bot still naps, use a dedicated
+# monitor (e.g. UptimeRobot) at a 5-minute interval instead.
+name: keep-alive
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"   # about every 5 minutes
+  workflow_dispatch:          # lets you run it by hand from the Actions tab
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping the bot's web endpoint
+        run: |
+          echo "Pinging at $(date -u)"
+          curl -fsS --max-time 30 https://deadbell-discordbot.onrender.com || echo "ping failed (service may be waking)"
