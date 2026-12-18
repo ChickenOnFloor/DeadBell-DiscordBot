@@ -174,30 +174,54 @@ function helpers() {
 }
 const panels = () => P.panels(helpers());
 
+// Find a panel this bot already posted in the channel, so a lost data file (new host, wiped disk) doesn't
+// mean posting it again. Panels are recognised by their header picture, or by title when there is no art.
+async function findPanel(p, payload) {
+  const title = payload.embeds.map((e) => e.data.title).find(Boolean);
+  const isPanel = (m) => m.author.id === client.user.id && m.embeds.some((e) =>
+    ART && p.header ? (e.image?.url ?? "").split("?")[0].endsWith("/" + p.header) : !!title && e.title === title);
+  let before;
+  for (let page = 0; page < 5; page++) {
+    const batch = await p.channel.messages.fetch({ limit: 100, ...(before ? { before } : {}) });
+    const hit = [...batch.values()].find(isPanel);
+    if (hit) return hit;
+    if (batch.size < 100) return null;
+    before = batch.last().id;
+  }
+  return null;
+}
+
+async function postPanel(p) {
+  const payload = {
+    embeds: (() => { const list = p.build(); return ART && p.header ? [new EmbedBuilder().setColor(list[0].data.color).setImage(`attachment://${p.header}`), ...list] : list; })(),
+    files: ART && p.header ? [new AttachmentBuilder(join(ART, p.header), { name: p.header })] : [],
+    components: p.components ? p.components() : [],
+  };
+  const saved = db.panels[p.key];
+  const repost = !!saved && (saved.version ?? db.panelVersion) !== PANEL_VERSION;
+  let msg = null;
+  if (!repost) {
+    // only "Unknown Message" means it was deleted; any other error is temporary and must not cause a repost
+    if (saved?.channelId === p.channel.id) msg = await p.channel.messages.fetch(saved.messageId).catch((e) => { if (e.code === 10008) return null; throw e; });
+    if (!msg) { msg = await findPanel(p, payload); if (msg) console.log("reusing panel", p.key); }
+    if (msg) await msg.edit({ embeds: payload.embeds, components: payload.components }).catch((e) => console.warn("panel edit:", e.message));
+  }
+  if (!msg) {
+    // clear the bot's old posts in this channel, then post the new design
+    const old = await p.channel.messages.fetch({ limit: 50 }).catch(() => null);
+    for (const m of old?.values() ?? []) if (m.author.id === client.user.id) await m.delete().catch(() => {});
+    msg = await p.channel.send(payload);
+    console.log("posted panel", p.key);
+  }
+  // saved after every panel, so a crash part-way through can't make the bot start over
+  db.panels[p.key] = { channelId: p.channel.id, messageId: msg.id, version: PANEL_VERSION }; save();
+  for (const e of p.reactions ?? []) if (!msg.reactions.cache.find((r) => normEmoji(r.emoji.name) === normEmoji(e))?.me) await msg.react(e).catch(() => {});
+}
+
 async function postPanels() {
-  const repost = db.panelVersion !== PANEL_VERSION;
   for (const p of panels()) {
     if (!p.channel) continue;
-    const payload = {
-      embeds: (() => { const list = p.build(); return ART && p.header ? [new EmbedBuilder().setColor(list[0].data.color).setImage(`attachment://${p.header}`), ...list] : list; })(),
-      files: ART && p.header ? [new AttachmentBuilder(join(ART, p.header), { name: p.header })] : [],
-      components: p.components ? p.components() : [],
-    };
-    const saved = db.panels[p.key];
-    let msg = null;
-    if (!repost && saved?.channelId === p.channel.id) {
-      msg = await p.channel.messages.fetch(saved.messageId).catch(() => null);
-      if (msg) await msg.edit({ embeds: payload.embeds, components: payload.components }).catch((e) => console.warn("panel edit:", e.message));
-    }
-    if (!msg) {
-      // clear the bot's old posts in this channel, then post the new design
-      const old = await p.channel.messages.fetch({ limit: 50 }).catch(() => null);
-      for (const m of old?.values() ?? []) if (m.author.id === client.user.id) await m.delete().catch(() => {});
-      msg = await p.channel.send(payload);
-      db.panels[p.key] = { channelId: p.channel.id, messageId: msg.id };
-      console.log("posted panel", p.key);
-    }
-    for (const e of p.reactions ?? []) if (!msg.reactions.cache.find((r) => normEmoji(r.emoji.name) === normEmoji(e))?.me) await msg.react(e).catch(() => {});
+    await postPanel(p).catch((e) => console.error(`panel ${p.key}:`, e.message));
   }
   db.panelVersion = PANEL_VERSION; save();
 }
