@@ -1,6 +1,7 @@
 // Levels (XP for chatting, rank cards, role rewards) and Points (staff-given points with role rewards).
 import { SlashCommandBuilder, EmbedBuilder, PermissionFlagsBits as PF, ChannelType, AttachmentBuilder } from "discord.js";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
+import { FONT } from "../font.mjs";
 
 const xpForNext = (lvl) => 5 * lvl * lvl + 50 * lvl + 100;
 function levelFromXp(xp) { let l = 0; while (xp >= xpForNext(l)) { xp -= xpForNext(l); l++; } return { level: l, into: xp, need: xpForNext(l) }; }
@@ -81,15 +82,15 @@ export default (ctx) => {
       g.save(); g.beginPath(); g.arc(130, 130, 90, 0, Math.PI * 2); g.closePath(); g.clip(); g.drawImage(img, 40, 40, 180, 180); g.restore();
     } catch {}
     g.strokeStyle = TL.colors[2]; g.lineWidth = 6; g.beginPath(); g.arc(130, 130, 92, 0, Math.PI * 2); g.stroke();
-    g.fillStyle = TL.colors[5]; g.font = "bold 40px Georgia, serif"; g.fillText(trunc(member.displayName, 22), 260, 95);
-    g.fillStyle = TL.colors[6]; g.font = "italic 22px Georgia, serif"; g.fillText(TL.subtitle, 262, 128);
-    g.textAlign = "right"; g.fillStyle = TL.colors[5]; g.font = "bold 34px Georgia, serif"; g.fillText(`${TL.word} ${level}`, W - 50, 70);
-    g.fillStyle = TL.colors[6]; g.font = "22px Georgia, serif"; g.fillText(`Rank #${rank}`, W - 50, 104); g.textAlign = "left";
+    g.fillStyle = TL.colors[5]; g.font = `bold 40px ${FONT}`; g.fillText(trunc(member.displayName, 22), 260, 95);
+    g.fillStyle = TL.colors[6]; g.font = `italic 22px ${FONT}`; g.fillText(TL.subtitle, 262, 128);
+    g.textAlign = "right"; g.fillStyle = TL.colors[5]; g.font = `bold 34px ${FONT}`; g.fillText(`${TL.word} ${level}`, W - 50, 70);
+    g.fillStyle = TL.colors[6]; g.font = `22px ${FONT}`; g.fillText(`Rank #${rank}`, W - 50, 104); g.textAlign = "left";
     const bx = 262, by = 160, bw = W - bx - 50, bh = 34;
     g.fillStyle = "rgba(0,0,0,0.5)"; g.beginPath(); g.roundRect(bx, by, bw, bh, 17); g.fill();
     const fill = g.createLinearGradient(bx, 0, bx + bw, 0); fill.addColorStop(0, TL.colors[3]); fill.addColorStop(1, TL.colors[4]);
     g.fillStyle = fill; g.beginPath(); g.roundRect(bx, by, Math.max(bh, bw * into / need), bh, 17); g.fill();
-    g.fillStyle = "#fff"; g.font = "bold 18px Georgia, serif"; g.fillText(`${into.toLocaleString()} / ${need.toLocaleString()} XP`, bx + 14, by + 23);
+    g.fillStyle = "#fff"; g.font = `bold 18px ${FONT}`; g.fillText(`${into.toLocaleString()} / ${need.toLocaleString()} XP`, bx + 14, by + 23);
     g.textAlign = "right"; g.fillText(`${u.xp.toLocaleString()} total`, bx + bw - 14, by + 23);
     return cv.toBuffer("image/png");
   }

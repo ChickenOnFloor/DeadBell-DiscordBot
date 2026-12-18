@@ -1,6 +1,7 @@
 // Draws a distorted captcha code image (PNG buffer). Nothing about the answer is in the file name or text.
 import { createCanvas } from "@napi-rs/canvas";
 import { randomInt } from "node:crypto";
+import { FONT } from "./font.mjs";
 
 const ALPHABET = "ACDEFHJKLMNPRTUVWXY34679"; // no look-alikes (0/O, 1/I, 5/S, 2/Z, 8/B)
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -23,7 +24,7 @@ export function drawCaptcha(code) {
     g.fillRect(rand(0, W), rand(0, H), rand(1, 3), rand(1, 3));
   }
   // decoy letters in the background
-  g.font = "bold 30px Georgia, serif";
+  g.font = `bold 30px ${FONT}`;
   for (let i = 0; i < 10; i++) {
     g.save(); g.translate(rand(0, W), rand(20, H)); g.rotate(rand(-0.8, 0.8));
     g.fillStyle = `rgba(200,170,90,${rand(0.06, 0.14)})`; g.fillText(ALPHABET[randomInt(ALPHABET.length)], 0, 0); g.restore();
@@ -36,7 +37,7 @@ export function drawCaptcha(code) {
     g.rotate(rand(-0.45, 0.45));
     g.transform(1, rand(-0.25, 0.25), rand(-0.3, 0.3), 1, 0, 0);
     const size = randomInt(52, 70);
-    g.font = `bold ${size}px Georgia, "Times New Roman", serif`;
+    g.font = `bold ${size}px ${FONT}`;
     g.textBaseline = "middle";
     g.lineWidth = 3; g.strokeStyle = "rgba(0,0,0,0.85)"; g.strokeText(code[i], 0, 0);
     const c = g.createLinearGradient(0, -size / 2, 0, size / 2);
